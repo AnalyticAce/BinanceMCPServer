@@ -546,7 +546,6 @@ CATALOG = (
     Endpoint('get_asset_details', 'wallet', 'read', 'GET', '/sapi/asset/assetDetail', 'Fetch details on assets.'),
     Endpoint('get_asset_dividend_history', 'wallet', 'read', 'GET', '/sapi/asset/assetDividend', 'Query asset dividend record.'),
     Endpoint('get_c2c_trade_history', 'wallet', 'read', 'GET', '/sapi/c2c/orderMatch/listUserOrderHistory', 'Get C2C Trade History'),
-    Endpoint('get_convert_trade_history', 'wallet', 'read', 'GET', '/sapi/convert/tradeFlow', 'Get C2C Trade History'),
     Endpoint('get_dust_assets', 'wallet', 'read', 'POST', '/sapi/asset/dust-btc', 'Get assets that can be converted into BNB'),
     Endpoint('get_dust_log', 'wallet', 'read', 'GET', '/sapi/asset/dribblet', 'Get log of small amounts exchanged for BNB.'),
     Endpoint('get_fiat_deposit_withdraw_history', 'wallet', 'read', 'GET', '/sapi/fiat/orders', 'Get Fiat Deposit/Withdraw History'),

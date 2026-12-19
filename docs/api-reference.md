@@ -12,7 +12,7 @@ The tables are generated from the tool schemas the server publishes (`tools/list
 | [Account](#account-tools) | `spot_get_balance`, `spot_get_fee_info`, `spot_get_account_snapshot` |
 | [Trading](#trading-tools) | `spot_create_order`, `spot_get_orders` |
 | [Futures](#futures-tools) | `futures_get_position_info`, `futures_get_pnl`, `futures_get_liquidation_history` |
-| [Wallet](#wallet-tools) | `wallet_get_deposit_address`, `wallet_get_deposit_history`, `wallet_get_withdraw_history` |
+| [Wallet](#wallet-tools) | `wallet_get_deposit_address`, `wallet_get_deposit_history`, `wallet_get_withdraw_history`, `wallet_get_convert_trade_history` |
 
 ## How results work
 
@@ -52,7 +52,7 @@ The server allows **1200 tool calls per 60 seconds**, shared by all tools in the
 
 ## Testnet
 
-With `BINANCE_TESTNET=true`, spot and futures calls go to Binance's testnet. Binance has no testnet for wallet endpoints, so `wallet_get_deposit_address`, `wallet_get_deposit_history`, `wallet_get_withdraw_history`, `spot_get_account_snapshot` and `spot_get_fee_info` always call the live API.
+With `BINANCE_TESTNET=true`, spot and futures calls go to Binance's testnet. Binance has no testnet for wallet endpoints, so `wallet_get_deposit_address`, `wallet_get_deposit_history`, `wallet_get_withdraw_history`, `wallet_get_convert_trade_history`, `spot_get_account_snapshot` and `spot_get_fee_info` always call the live API.
 
 ## Market data tools
 
@@ -992,7 +992,7 @@ Read-only.
 
 ## Wallet tools
 
-Deposit addresses and deposit/withdrawal history. Implemented in `binance_mcp_server/toolsets/wallet/capital.py`.
+Deposit addresses and deposit/withdrawal history (`binance_mcp_server/toolsets/wallet/capital.py`), and Convert trade history (`binance_mcp_server/toolsets/wallet/convert.py`).
 
 ### wallet_get_deposit_address
 
@@ -1178,6 +1178,86 @@ Read-only.
       "info": "The address is not valid. Please confirm with the recipient"
     }
   ]
+}
+```
+
+---
+
+### wallet_get_convert_trade_history
+
+Get the account's Convert trades within a time range.
+
+end_time must not be before start_time, and Binance allows at most 30 days between them.
+
+Read-only.
+
+**Parameters**
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `start_time` | integer | yes | Start of the window, Unix timestamp in milliseconds. (≥ 0) |
+| `end_time` | integer | yes | End of the window, Unix timestamp in milliseconds. (≥ 0) |
+| `limit` | integer \| null | no | Maximum number of trades to return; Binance defaults to 100. (1–100) |
+
+**Example call**
+
+```json
+{
+  "name": "wallet_get_convert_trade_history",
+  "arguments": {
+    "start_time": 1623824139000,
+    "end_time": 1626416139000
+  }
+}
+```
+
+**Result**
+
+| Field | Type | Description |
+|---|---|---|
+| `list` | list[`ConvertTrade`] (optional) | Convert trades in the requested window, at most `limit` of them. |
+| `startTime` | integer | Start of the queried window, Unix ms. (≥ 0) |
+| `endTime` | integer | End of the queried window, Unix ms. (≥ 0) |
+| `limit` | integer | Maximum number of trades Binance applied to this request. |
+| `moreData` | boolean | True if more trades exist in the window than were returned; narrow the window to see them. |
+
+`ConvertTrade`
+
+| Field | Type | Description |
+|---|---|---|
+| `quoteId` | string | Id of the quote the trade was made from. |
+| `orderId` | integer | Binance convert order id. |
+| `orderStatus` | string | Order status, e.g. 'SUCCESS'; others include 'PROCESS', 'ACCEPT_SUCCESS' and 'FAIL'. |
+| `fromAsset` | string | Asset sold, e.g. 'USDT'. |
+| `fromAmount` | decimal string | Amount of fromAsset sold. |
+| `toAsset` | string | Asset bought, e.g. 'BNB'. |
+| `toAmount` | decimal string | Amount of toAsset received. |
+| `ratio` | decimal string | Price as toAsset per one fromAsset. |
+| `inverseRatio` | decimal string | Price as fromAsset per one toAsset. |
+| `createTime` | integer | When the trade was made, Unix ms. (≥ 0) |
+
+**Example result**
+
+```json
+{
+  "list": [
+    {
+      "quoteId": "f3b91c525b2644c7bc1e1cd31b6e1aa6",
+      "orderId": 940708407462087195,
+      "orderStatus": "SUCCESS",
+      "fromAsset": "USDT",
+      "fromAmount": "20",
+      "toAsset": "BNB",
+      "toAmount": "0.06154036",
+      "ratio": "0.00307702",
+      "inverseRatio": "324.99",
+      "createTime": 1624248872184
+    }
+  ],
+  "startTime": 1623824139000,
+  "endTime": 1626416139000,
+  "limit": 100,
+  "moreData": false
 }
 ```
 
